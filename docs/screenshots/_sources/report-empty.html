@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结算清单逐条审核结论 · 2026-03</title>
+
+
+<style>
+/* ==========================================================================
+   医保结算清单受控审核系统 · 设计令牌（界面唯一真源）
+   --------------------------------------------------------------------------
+   上游真源 : design-system/tokens.json  +  design-system/MASTER.md
+   消费方   : med_insurance_audit/export/templates/report.html
+              med_insurance_audit/export/templates/review.html
+              med_insurance_audit/export/html_report.py（样式注入）
+              med_insurance_audit/resources/terminal_theme.py（终端色板）
+   硬约束   : uis/UI_BASELINE.md —— 令牌先行 / 一屏一个主角 / 七态齐备
+   纪律     : 界面代码除 0、1px、100% 外不得出现裸色值、裸字号、裸间距，
+              一律引用本文件的 var(--…) 变量。
+   ========================================================================== */
+
+:root {
+
+  /* === 1. 基础色板（primitive，仅供语义层引用，不直接上屏） ============ */
+  --palette-white: rgb(255, 255, 255);
+  --palette-gray-25: rgb(247, 248, 248);
+  --palette-gray-50: rgb(240, 249, 255);
+  --palette-gray-100: rgb(231, 239, 245);
+  --palette-gray-200: rgb(227, 231, 234);
+  --palette-gray-400: rgb(152, 162, 172);
+  --palette-gray-500: rgb(91, 102, 112);
+  --palette-gray-900: rgb(26, 31, 36);
+  --palette-blue-600: rgb(3, 105, 161);
+  --palette-blue-700: rgb(23, 92, 211);
+  --palette-red-700: rgb(180, 35, 24);
+  --palette-amber-700: rgb(181, 71, 8);
+  --palette-green-700: rgb(6, 118, 71);
+  --palette-black-900: rgb(17, 20, 23);
+
+  /* === 2. 语义色（唯一允许直接上屏的一层） ============================= */
+  /* 主色：只用于主按钮、选中态、关键数据，不铺大面积背景 */
+  --color-primary: rgb(3, 105, 161);
+  --color-on-primary: rgb(255, 255, 255);
+  --color-primary-subtle: rgb(231, 239, 245);   /* 主色淡底：选中行、页头条 */
+
+  /* 页面层 */
+  --color-bg: rgb(247, 248, 248);                /* 页面背景 */
+  --color-surface: rgb(255, 255, 255);           /* 卡片 / 表格容器 */
+  --color-surface-tint: rgb(240, 249, 255);      /* 页头窄条 / 汇总块淡底 */
+  --color-border: rgb(227, 231, 234);            /* 1px hairline 分隔线 */
+  --color-border-strong: rgb(201, 210, 217);     /* 表头下边线 / 强分隔 */
+
+  /* 文字层 */
+  --color-text: rgb(26, 31, 36);              /* 主文字 */
+  --color-text-secondary: rgb(91, 102, 112);    /* 说明、时间、来源 */
+  --color-text-placeholder: rgb(152, 162, 172);  /* placeholder 与禁用态 */
+  --color-text-inverse: rgb(255, 255, 255);      /* 深底上的文字 */
+
+  /* 语义四色（状态专用，不得挪作装饰；颜色之外必须同时有文字标签） */
+  --color-danger: rgb(180, 35, 24);            /* 明确违规 · 失败 · 必须处理 */
+  --color-danger-subtle: rgb(253, 236, 234);
+  --color-on-danger: rgb(255, 255, 255);
+  --color-warning: rgb(181, 71, 8);           /* 可疑 · 待确认 · 临界 */
+  --color-warning-subtle: rgb(254, 243, 230);
+  --color-on-warning: rgb(255, 255, 255);
+  --color-success: rgb(6, 118, 71);           /* 合规 · 已闭环 */
+  --color-success-subtle: rgb(232, 245, 239);
+  --color-on-success: rgb(255, 255, 255);
+  --color-info: rgb(23, 92, 211);              /* 不可判定 · 提示 · 说明 */
+  --color-info-subtle: rgb(234, 240, 251);
+  --color-on-info: rgb(255, 255, 255);
+
+  /* 焦点环：主色加深一档，与主色可区分 */
+  --color-ring: rgb(23, 92, 211);
+  --ring-width: 2px;
+  --ring-offset: 2px;
+
+  /* === 3. 字体族 ======================================================== */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC",
+               "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei",
+               system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas,
+               "Microsoft YaHei Mono", monospace;
+
+  /* === 4. 字号阶梯（界面基数 14px；正文不小于 12px） ==================== */
+  --text-2xs: 0.6875rem;   /* 11px 单位与角标 */
+  --text-xs: 0.75rem;      /* 12px 表头、条款原文摘录、页头指纹 */
+  --text-sm: 0.8125rem;    /* 13px 表格正文 */
+  --text-base: 0.875rem;   /* 14px 正文、表单、按钮 */
+  --text-lg: 1rem;         /* 16px 区块标题 */
+  --text-xl: 1.25rem;      /* 20px 页面内小节标题 */
+  --text-2xl: 1.625rem;    /* 26px 页面主标题 */
+  --text-3xl: 2rem;        /* 32px 概览数字 */
+
+  /* === 5. 行高与字重 ==================================================== */
+  --leading-tight: 1.25;   /* 标题 */
+  --leading-normal: 1.5;   /* 正文 */
+  --leading-table: 1.35;   /* 表格 */
+  --leading-figure: 1.1;   /* 数字卡片 */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* === 6. 间距栅格（4 为基数，8 为主格） ============================== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* === 7. 圆角（三级） ================================================== */
+  --radius-sm: 4px;        /* 标签、色条、单元格内嵌件 */
+  --radius-md: 6px;        /* 按钮、输入框、表格容器 */
+  --radius-lg: 10px;       /* 弹层、模态 */
+  --radius-pill: 999px;    /* 状态标签胶囊（组件级例外） */
+
+  /* === 8. 阴影（仅三级，禁止更多） ====================================== */
+  --shadow-none: none;
+  --shadow-1: 0 1px 2px rgba(26, 31, 36, 0.06);   /* 卡片 */
+  --shadow-2: 0 4px 12px rgba(26, 31, 36, 0.10);  /* 浮层 */
+  --shadow-3: 0 12px 28px rgba(26, 31, 36, 0.14); /* 模态 */
+
+  /* === 9. 动效（四档时长；只用其中三处） ============================== */
+  --dur-1: 120ms;   /* 按钮、开关、勾选 */
+  --dur-2: 180ms;   /* 悬停、展开、tooltip */
+  --dur-3: 240ms;   /* 面板、抽屉、弹窗 */
+  --dur-4: 320ms;   /* 路由切换（本轮静态报告页不用） */
+  --ease-in: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: ease-in-out;
+
+  /* === 10. 布局尺寸 ===================================================== */
+  --layout-sidebar: 240px;      /* 左侧栏（报告页不设侧栏，此值备用） */
+  --layout-content-max: 1280px; /* 内容最大宽 */
+  --layout-page-pad: var(--space-6);
+  --row-h: 36px;                /* 表格行高（标准） */
+  --row-h-compact: 32px;        /* 表格行高（紧凑） */
+  --row-h-active: 44px;         /* 可点击行行高 */
+  --head-h: 40px;               /* 表头高度 */
+  --col-min: 96px;              /* 表格列最小宽 */
+  --verdict-bar-w: 4px;         /* 结论等级左侧色条宽度 */
+
+  /* === 11. 状态口径（空 / 错 / 加载的视觉口径） ======================== */
+  --state-min-h: 220px;         /* 空态与错态块的最小高度 */
+  --state-icon-size: 24px;      /* 空态 / 错态图标尺寸（Lucide 内联 SVG） */
+  --state-loading-h: 12px;      /* 加载骨架条高度 */
+  --state-loading-bg: var(--color-primary-subtle);
+  --state-empty-icon: var(--color-text-placeholder);
+  --state-error-icon: var(--color-danger);
+  --state-error-bg: var(--color-danger-subtle);
+  --state-empty-bg: var(--color-surface);
+  --state-hint-fg: var(--color-text-secondary);
+
+  /* === 12. 终端色板（rich 主题常量只引用这里的令牌名） ================= */
+  --terminal-bg: rgb(17, 20, 23);
+  --terminal-fg: rgb(215, 218, 224);
+  --terminal-muted: rgb(139, 148, 158);
+  --terminal-accent: rgb(88, 166, 255);
+  --terminal-danger: rgb(255, 123, 114);
+  --terminal-warning: rgb(227, 179, 65);
+  --terminal-success: rgb(86, 211, 100);
+  --terminal-info: rgb(121, 192, 255);
+  --terminal-border: rgb(48, 54, 61);
+
+}
+
+/* ==========================================================================
+   基础规则（模板直接引用；只有这三类，不做装饰性动效）
+   ========================================================================== */
+
+/* 焦点可见：禁止 outline: none 了事 */
+:focus-visible {
+  outline: var(--ring-width) solid var(--color-ring);
+  outline-offset: var(--ring-offset);
+}
+
+/* 数字列等宽对齐：金额、条数、行号、占比、耗时、规则数 */
+.num,
+td.num,
+th.num {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+/* 降级：用户系统开启「减少动态效果」时，三处动效全部瞬时，功能不丢 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   医保结算清单受控审核系统 · 结论报告页 / 离线复核表页 组件样式层
+   --------------------------------------------------------------------------
+   令牌真源：tokens.css（本文件不定义任何色值、字号、间距、圆角、时长，
+             只引用 var(--…) 变量）
+   消费方  ：export/templates/report.html
+             export/templates/review.html
+   纪律    ：除 0 / 1px / 100% 外不得出现裸色值、裸字号、裸间距。
+   硬约束  ：uis/UI_BASELINE.md（令牌先行 / 一屏一个主角 / 七态齐备）
+   动效预算：三处 —— ① 行 hover 高亮 120ms ② 展开箭头旋转 180ms
+             ③ 面板淡入 240ms；按钮按下为位移 1px，不另计时长。
+   ========================================================================== */
+
+/* ---------- 0. 基础重置 ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  font-weight: var(--weight-regular);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 1. 图标（Lucide 内联 SVG，统一 currentColor） ---------- */
+
+.icon {
+  width: var(--space-4);
+  height: var(--space-4);
+  flex: none;
+  stroke: currentColor;
+}
+
+.icon--sm {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.icon--lg {
+  width: var(--state-icon-size);
+  height: var(--state-icon-size);
+}
+
+/* ---------- 2. 页面骨架 ---------- */
+
+.page {
+  max-width: var(--layout-content-max);
+  margin: 0 auto;
+  padding: var(--layout-page-pad);
+}
+
+.page-head {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.page-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.page-head__meta strong {
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.page-title {
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-semibold);
+}
+
+/* 顶部四个汇总数：次级层级，视觉权重必须低于结论明细表 */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.stat {
+  background: var(--color-surface-tint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.stat__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.stat__value {
+  margin-top: var(--space-1);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-figure);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+.stat--violation .stat__value {
+  color: var(--color-danger);
+}
+
+.stat--suspect .stat__value {
+  color: var(--color-warning);
+}
+
+.stat--undecidable .stat__value {
+  color: var(--color-info);
+}
+
+/* ---------- 3. 区块容器 ---------- */
+
+.block {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  margin-bottom: var(--space-6);
+  overflow: hidden;
+}
+
+.block__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.block__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.block__hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.block__body {
+  padding: var(--space-4) var(--space-6);
+}
+
+/* ---------- 4. 结论明细表（唯一主角） ---------- */
+
+.table-wrap {
+  overflow: auto;
+  max-height: calc(var(--row-h) * 18 + var(--head-h));
+}
+
+.verdict-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-table);
+}
+
+/* 粘性表头：表头行随表格滚动固定 */
+.verdict-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface-tint);
+  border-bottom: 1px solid var(--color-border-strong);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.verdict-table tbody td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+/* 动效 ①：行 hover 高亮（120ms） */
+.verdict-table tbody tr {
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.verdict-table tbody tr:hover {
+  background: var(--color-surface-tint);
+}
+
+/* 选中态与悬停态必须可区分：选中态另加左侧主色条 */
+.verdict-table tbody tr.is-selected {
+  background: var(--color-primary-subtle);
+  box-shadow: inset var(--verdict-bar-w) 0 0 var(--color-primary);
+}
+
+.cell-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.cell-key {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.cell-clause {
+  max-width: 34%;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 5. 结论等级标签（颜色不单独承载含义，必须带文字） ---------- */
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-left: var(--verdict-bar-w) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.verdict--violation {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-subtle);
+  color: var(--color-danger);
+}
+
+.verdict--suspect {
+  border-left-color: var(--color-warning);
+  background: var(--color-warning-subtle);
+  color: var(--color-warning);
+}
+
+.verdict--undecidable {
+  border-left-color: var(--color-info);
+  background: var(--color-info-subtle);
+  color: var(--color-info);
+}
+
+.verdict--compliant {
+  border-left-color: var(--color-success);
+  background: var(--color-success-subtle);
+  color: var(--color-success);
+}
+
+/* ---------- 6. 条款锚点与原文摘录 ---------- */
+
+.clause {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.clause__anchor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.clause__anchor .icon {
+  color: var(--color-text-secondary);
+}
+
+.clause__quote {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ---------- 7. 行内详情（点回原始行） ---------- */
+
+.row-detail {
+  margin: 0;
+}
+
+.row-detail__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.row-detail__summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-detail__summary:hover {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.row-detail__summary:focus-visible {
+  outline: var(--ring-width) solid var(--color-ring);
+  outline-offset: var(--ring-offset);
+}
+
+/* 动效 ②：展开箭头旋转（180ms） */
+.row-detail__icon {
+  transition: transform var(--dur-2) var(--ease-in-out);
+}
+
+.row-detail[open] .row-detail__icon {
+  transform: rotate(180deg);
+}
+
+/* 动效 ③：面板淡入（240ms） */
+.row-detail[open] > .row-detail__body {
+  animation: panel-in var(--dur-3) var(--ease-in) both;
+}
+
+.row-detail__body {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-tint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.row-detail__line {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.row-detail__key {
+  flex: none;
+  color: var(--color-text-placeholder);
+}
+
+.row-detail__value {
+  font-family: var(--font-mono);
+  color: var(--color-text);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 8. 按钮（默认 / 悬停 / 按下 / 焦点 / 禁用 / 加载） ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--row-h);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out),
+              box-shadow var(--dur-1) var(--ease-out),
+              transform var(--dur-1) var(--ease-out);
+}
+
+.btn:hover {
+  background: var(--color-surface-tint);
+}
+
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-1);
+}
+
+.btn:focus-visible {
+  outline: var(--ring-width) solid var(--color-ring);
+  outline-offset: var(--ring-offset);
+}
+
+.btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn--primary:hover {
+  background: var(--color-ring);
+  border-color: var(--color-ring);
+}
+
+.btn[disabled],
+.btn.is-disabled {
+  color: var(--color-text-placeholder);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-none);
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* 加载态：静态页无 JS，禁用 + 文案提示，不做无限循环动画 */
+.btn--loading {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-tint);
+  border-color: var(--color-border);
+  cursor: progress;
+}
+
+/* ---------- 9. 分段按钮（复核表「通过 / 驳回」） ---------- */
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--row-h-compact);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out),
+              color var(--dur-1) var(--ease-out);
+}
+
+.seg-btn + .seg-btn {
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.seg-btn:hover {
+  background: var(--color-surface-tint);
+  color: var(--color-text);
+}
+
+.seg-btn:active {
+  transform: translateY(1px);
+}
+
+.seg-btn:focus-visible {
+  outline: var(--ring-width) solid var(--color-ring);
+  outline-offset: var(--ring-offset);
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+  font-weight: var(--weight-medium);
+}
+
+.seg-btn[disabled] {
+  color: var(--color-text-placeholder);
+  background: var(--color-surface);
+  cursor: not-allowed;
+}
+
+/* ---------- 10. 表单（复核表录入） ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.field__input {
+  height: var(--row-h-compact);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  transition: border-color var(--dur-1) var(--ease-out);
+}
+
+.field__input::placeholder {
+  color: var(--color-text-placeholder);
+}
+
+.field__input:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.field__input[disabled] {
+  background: var(--color-surface-tint);
+  border-color: var(--color-border);
+  color: var(--color-text-placeholder);
+  cursor: not-allowed;
+}
+
+.field--error .field__input {
+  border-color: var(--color-danger);
+  background: var(--color-danger-subtle);
+}
+
+.field__error {
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+/* ---------- 11. 状态块：加载 / 空 / 错（四类错态各给下一步动作） ---------- */
+
+.state-block {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: var(--state-min-h);
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+  animation: panel-in var(--dur-3) var(--ease-in) both;
+}
+
+.state-block__icon {
+  color: var(--state-empty-icon);
+}
+
+.state-block__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.state-block__desc {
+  margin: 0;
+  max-width: 100%;
+  font-size: var(--text-sm);
+  color: var(--state-hint-fg);
+}
+
+.state-block__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-tint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.state-block--error {
+  align-items: flex-start;
+  text-align: left;
+  background: var(--color-surface);
+  border-left: var(--verdict-bar-w) solid var(--color-danger);
+}
+
+.state-error {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.state-error__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--state-error-icon);
+}
+
+.state-error__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-danger);
+}
+
+.state-error__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-placeholder);
+}
+
+.state-error__desc {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.state-error__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-tint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+/* 加载骨架：静态页不做循环动画 */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.skeleton-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.skeleton {
+  height: var(--state-loading-h);
+  border-radius: var(--radius-sm);
+  background: var(--state-loading-bg);
+}
+
+.skeleton--verdict {
+  width: 18%;
+}
+
+.skeleton--key {
+  width: 24%;
+}
+
+.skeleton--clause {
+  width: 42%;
+}
+
+.skeleton--num {
+  width: 12%;
+}
+
+/* 状态切换：由 data-state / data-error 驱动，同一时刻只显示一态 */
+.verdict-table-block {
+  display: none;
+}
+
+.verdict-panel[data-state="ready"] > .verdict-table-block {
+  display: block;
+}
+
+.verdict-panel[data-state="loading"] > .state-block--loading {
+  display: flex;
+}
+
+.verdict-panel[data-state="empty"] > .state-block--empty {
+  display: flex;
+}
+
+.verdict-panel[data-state="error"] > .state-block--error {
+  display: flex;
+}
+
+.verdict-panel[data-state="error"] > .state-block--error > .state-error {
+  display: flex;
+}
+
+.verdict-panel[data-state="error"]:not([data-error="model"]) > .state-block--error > .state-error[data-error-kind="model"],
+.verdict-panel[data-state="error"]:not([data-error="missing-column"]) > .state-block--error > .state-error[data-error-kind="missing-column"],
+.verdict-panel[data-state="error"]:not([data-error="catalog-unregistered"]) > .state-block--error > .state-error[data-error-kind="catalog-unregistered"],
+.verdict-panel[data-state="error"]:not([data-error="report-failed"]) > .state-block--error > .state-error[data-error-kind="report-failed"] {
+  display: none;
+}
+
+/* ---------- 12. 分页条 ---------- */
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.pager__pages {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ---------- 13. 交付回执（页脚）与取数问题窄条 ---------- */
+
+.receipt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-6);
+}
+
+.receipt__item {
+  min-width: 0;
+}
+
+.receipt__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.receipt__value {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  word-break: break-all;
+}
+
+.issue-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  background: var(--color-surface-tint);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.issue-strip .icon {
+  color: var(--color-warning);
+  margin-top: var(--space-1);
+}
+
+/* ---------- 14. 复核表页的复核记录单元格 ---------- */
+
+.review-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.review-cell__row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ---------- 15. 响应式（1440 / 1024 / 768 / 390 四档不塌） ---------- */
+
+@media (max-width: 1024px) {
+  .stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .receipt {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cell-clause {
+    max-width: 40%;
+  }
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: var(--space-4);
+  }
+
+  .page-head {
+    padding: var(--space-4);
+  }
+
+  .page-title {
+    font-size: var(--text-xl);
+  }
+
+  .receipt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .block__head,
+  .pager,
+  .issue-strip,
+  .receipt {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .table-wrap {
+    max-height: calc(var(--row-h) * 12 + var(--head-h));
+  }
+}
+
+/* ---------- 16. 动效降级（功能不丢，只是不再有过渡） ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .verdict-table tbody tr,
+  .row-detail__icon,
+  .row-detail[open] > .row-detail__body,
+  .state-block,
+  .btn,
+  .seg-btn {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* ---------- 16.1 窄屏（390）：保留判定主线，次要列让位 ---------- */
+
+@media (max-width: 480px) {
+  .page {
+    padding: var(--space-2);
+  }
+
+  .page-head {
+    padding: var(--space-3);
+  }
+
+  .page-head__meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .stat {
+    padding: var(--space-2);
+    min-width: 0;
+  }
+
+  .stat__value {
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
+  }
+
+  .page-head__meta span:nth-child(3) {
+    display: none;
+  }
+
+  .page-head__meta strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .block__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .block__head,
+  .pager,
+  .issue-strip,
+  .receipt {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+
+  .table-wrap {
+    max-height: calc(var(--row-h) * 10 + var(--head-h));
+    width: 100%;
+  }
+
+  .verdict-table {
+    table-layout: fixed;
+  }
+
+  .verdict-table thead th {
+    white-space: normal;
+    padding: var(--space-2);
+  }
+
+  .verdict-table tbody td {
+    padding: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+
+  .verdict-table th:nth-child(3),
+  .verdict-table td:nth-child(3),
+  .verdict-table th:nth-child(7),
+  .verdict-table td:nth-child(7) {
+    display: none;
+  }
+
+  .verdict-table th:nth-child(1),
+  .verdict-table td:nth-child(1) {
+    width: 4.5rem;
+  }
+
+  .verdict-table th:nth-child(6),
+  .verdict-table td:nth-child(6) {
+    max-width: 8rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------- 17. 已剔除条目（复核驳回留档） ---------- */
+
+.excluded-panel {
+  margin-top: var(--space-4);
+}
+
+.excluded-list {
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.excluded-list li + li {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+
+  <!-- ===== 页头：结算月 + 规则集指纹 + 四个汇总数（次级层级） ===== -->
+  <header class="page-head">
+    <div class="page-head__meta">
+      <span>结算月 <strong class="num">2026-03</strong></span>
+      <span>规则集 <strong class="num">2026Q3.1</strong></span>
+      <span>规则集指纹 <strong class="num">eeb7abab15bbedef5a6b5b9fe445881e7a7ff2b38d3763c6fd81522f783768c4</strong></span>
+      <span>生成时间 <strong class="num">2026-11-25 10:18:43 UTC</strong></span>
+    </div>
+    <h1 class="page-title">结算清单逐条审核结论</h1>
+    <div class="stat-row">
+      <div class="stat stat--violation">
+        <div class="stat__label">明确违规</div>
+        <div class="stat__value">0</div>
+      </div>
+      <div class="stat stat--suspect">
+        <div class="stat__label">可疑</div>
+        <div class="stat__value">0</div>
+      </div>
+      <div class="stat stat--undecidable">
+        <div class="stat__label">不可判定</div>
+        <div class="stat__value">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">涉及金额（元）</div>
+        <div class="stat__value">0.00</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 结论明细（唯一主角） ===== -->
+  <section class="block verdict-panel" data-state="empty" data-error="">
+    <div class="block__head">
+      <h2 class="block__title">结论明细</h2>
+      <span class="block__hint">共 <span class="num">0</span> 条 · 疑似违规 <span class="num">0</span> 条 · 点「原始行号」展开该行取数快照</span>
+    </div>
+
+    <!-- 加载态：静态骨架，无循环动画 -->
+    <div class="state-block state-block--loading" role="status" aria-live="polite">
+      <div class="skeleton-list">
+        <div class="skeleton-row">
+          <div class="skeleton skeleton--verdict"></div>
+          <div class="skeleton skeleton--key"></div>
+          <div class="skeleton skeleton--clause"></div>
+          <div class="skeleton skeleton--num"></div>
+        </div>
+        <div class="skeleton-row">
+          <div class="skeleton skeleton--verdict"></div>
+          <div class="skeleton skeleton--key"></div>
+          <div class="skeleton skeleton--clause"></div>
+          <div class="skeleton skeleton--num"></div>
+        </div>
+        <div class="skeleton-row">
+          <div class="skeleton skeleton--verdict"></div>
+          <div class="skeleton skeleton--key"></div>
+          <div class="skeleton skeleton--clause"></div>
+          <div class="skeleton skeleton--num"></div>
+        </div>
+      </div>
+      <p class="state-block__desc">正在读取结算清单与费用明细，逐条套用规则集…</p>
+    </div>
+
+    <!-- 空态：给文案与下一步动作，不给一张空白页 -->
+    <div class="state-block state-block--empty">
+      <svg class="icon icon--lg state-block__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+      </svg>
+      <h3 class="state-block__title">本月未发现命中规则的条目</h3>
+      <p class="state-block__desc">2026-03 结算清单 0 行，命中 0 条疑似违规；结论基于规则集 2026Q3.1（指纹 eeb7abab15bbedef5a6b5b9fe445881e7a7ff2b38d3763c6fd81522f783768c4）。未判定不等于合规。</p>
+      <div class="state-block__action">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+          <path d="M21 3v5h-5"></path>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+          <path d="M8 16H3v5"></path>
+        </svg>
+        换规则集目录重跑，或查看已放行与拦截字段清单
+      </div>
+    </div>
+
+    <!-- 错态：四类现场故障，各给一条下一步动作 -->
+    <div class="state-block state-block--error" role="alert">
+      <div class="state-error" data-error-kind="model">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+          <h3 class="state-error__title">语义类规则未执行</h3>
+        </div>
+        <p class="state-error__desc">0 条医疗类合理使用规则未执行（模型不可达）；未判定不等于合规。</p>
+        <span class="state-error__code">ERR_MODEL_UNREACHABLE</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          检查 MODEL_BASE_URL 与 MODEL_API_KEY 后重跑，或先按确定性层结论复核
+        </div>
+      </div>
+
+      <div class="state-error" data-error-kind="missing-column">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 8v4"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+          <h3 class="state-error__title">导出表结构与本院不一致</h3>
+        </div>
+        <p class="state-error__desc">缺少列 ：结算清单表结构与本院导出不一致，本批未进入判定。</p>
+        <span class="state-error__code">ERR_COLUMN_MISSING</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          补列或改列映射后重跑该批
+        </div>
+      </div>
+
+      <div class="state-error" data-error-kind="catalog-unregistered">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <h3 class="state-error__title">目录版本未登记</h3>
+        </div>
+        <p class="state-error__desc">医保目录版本  未登记，限定适应症类 0 条规则判为不可判定。</p>
+        <span class="state-error__code">ERR_CATALOG_UNREGISTERED</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          登记目录版本指纹后重跑
+        </div>
+      </div>
+
+      <div class="state-error" data-error-kind="report-failed">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+          <h3 class="state-error__title">上报未完成</h3>
+        </div>
+        <p class="state-error__desc">医保平台回执 ，已重试 0 次；结论留在本机，状态 pending_report。</p>
+        <span class="state-error__code">ERR_REPORT_FAILED</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          修网络或令牌后执行 report-to-platform 幂等补报
+        </div>
+      </div>
+    </div>
+
+    <!-- 结论明细表：粘性表头 + 行悬停 + 数值右对齐 -->
+    <div class="verdict-table-block">
+      <div class="table-wrap">
+        <table class="verdict-table">
+          <thead>
+            <tr>
+              <th scope="col">判定等级</th>
+              <th scope="col">清单号</th>
+              <th scope="col" class="cell-num">收费序号</th>
+              <th scope="col">费用类别</th>
+              <th scope="col" class="cell-num">金额（元）</th>
+              <th scope="col">触发条款</th>
+              <th scope="col">原文摘录</th>
+              <th scope="col" class="cell-num">原始行号</th>
+            </tr>
+          </thead>
+          <tbody>
+
+</tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span>第 <span class="num">1</span> / <span class="num">1</span> 页 · 共 <span class="num">0</span> 条 · 每页 <span class="num">200</span> 条</span>
+        <span class="pager__pages">
+          <a class="btn" href="#page-1">上一页</a>
+          <a class="btn" href="#page-2">下一页</a>
+        </span>
+      </div>
+    </div>
+  <div class="dist-bar" role="img" aria-label="结论等级分布"></div>
+</section>
+
+  <!-- ===== 页脚：交付回执 + 取数问题窄条 ===== -->
+  <footer class="block">
+    <div class="block__head">
+      <h2 class="block__title">交付回执</h2>
+      <span class="block__hint">本页结论与回执同属一个导出包；未经复核确认不得上报</span>
+    </div>
+    <div class="receipt">
+      <div class="receipt__item">
+        <div class="receipt__label">复核方 / 接收方</div>
+        <div class="receipt__value">医保办</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">规则集版本 / 指纹</div>
+        <div class="receipt__value num">2026Q3.1 · eeb7abab15bbedef5a6b5b9fe445881e7a7ff2b38d3763c6fd81522f783768c4</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">未覆盖规则数</div>
+        <div class="receipt__value num">0</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">放行字段数 / 拦截字段数</div>
+        <div class="receipt__value num">0 / 0</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">结算月 / 条数 / 未判定条数</div>
+        <div class="receipt__value num">2026-03 · 0 · 0</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">执行层</div>
+        <div class="receipt__value">结构层 / 字典层 / 勾稽层</div>
+      </div>
+    </div>
+    <div class="issue-strip">
+      <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+        <path d="M12 9v4"></path>
+        <path d="M12 17h.01"></path>
+      </svg>
+      <span>取数问题清单：<span class="num">0</span> 行脏数据已单列，未进入判定 —— 本次取数无问题行</span>
+    </div>
+  </footer>
+
+</main>
+<script type="application/json" id="report-data">{"period": "2026-03", "ruleset_fingerprint": "eeb7abab15bbedef5a6b5b9fe445881e7a7ff2b38d3763c6fd81522f783768c4", "counts": {}, "total": 0, "page": 1, "total_pages": 1, "uncovered_rule_count": 0}</script>
+</body>
+</html>

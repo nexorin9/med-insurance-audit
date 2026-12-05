@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!--
+  医保结算清单受控审核系统 · 结论报告页（灰度骨架）
+  ---------------------------------------------------------------------------
+  本文件是「结构容器」，不接业务逻辑：
+    · 页面数据全部用 {{占位符}} 标注，由 export/html_report.py 在出包时替换；
+    · 表格内是 8 条静态示例行（占位清单号），出包时由 html_report.py 整体替换 tbody 内容；
+    · 样式全部来自 tokens.css（令牌）与 report.css（组件），本文件不写任何样式。
+  注入点：下面两个 <link> 会被 html_report.py 内联成 <style>，产出单文件离线报告页。
+  ---------------------------------------------------------------------------
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结算清单逐条审核结论 · {{PERIOD}}</title>
+<link rel="stylesheet" href="../../../tokens.css">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<main class="page">
+
+  <!-- ===== 页头：结算月 + 规则集指纹 + 四个汇总数（次级层级） ===== -->
+  <header class="page-head">
+    <div class="page-head__meta">
+      <span>结算月 <strong class="num">{{PERIOD}}</strong></span>
+      <span>规则集 <strong class="num">{{RULESET_VERSION}}</strong></span>
+      <span>规则集指纹 <strong class="num">{{RULESET_FINGERPRINT}}</strong></span>
+      <span>生成时间 <strong class="num">{{GENERATED_AT}}</strong></span>
+    </div>
+    <h1 class="page-title">结算清单逐条审核结论</h1>
+    <div class="stat-row">
+      <div class="stat stat--violation">
+        <div class="stat__label">明确违规</div>
+        <div class="stat__value">{{COUNT_VIOLATION}}</div>
+      </div>
+      <div class="stat stat--suspect">
+        <div class="stat__label">可疑</div>
+        <div class="stat__value">{{COUNT_SUSPECT}}</div>
+      </div>
+      <div class="stat stat--undecidable">
+        <div class="stat__label">不可判定</div>
+        <div class="stat__value">{{COUNT_UNDECIDABLE}}</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">涉及金额（元）</div>
+        <div class="stat__value">{{AMOUNT_INVOLVED}}</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 结论明细（唯一主角） ===== -->
+  <section class="block verdict-panel" data-state="{{DATA_STATE}}" data-error="{{DATA_ERROR}}">
+    <div class="block__head">
+      <h2 class="block__title">结论明细</h2>
+      <span class="block__hint">共 <span class="num">{{ROW_COUNT}}</span> 条 · 疑似违规 <span class="num">{{COUNT_VIOLATION}}</span> 条 · 点「原始行号」展开该行取数快照</span>
+    </div>
+
+    <!-- 加载态：静态骨架，无循环动画 -->
+    <div class="state-block state-block--loading" role="status" aria-live="polite">
+      <div class="skeleton-list">
+        <div class="skeleton-row">
+          <div class="skeleton skeleton--verdict"></div>
+          <div class="skeleton skeleton--key"></div>
+          <div class="skeleton skeleton--clause"></div>
+          <div class="skeleton skeleton--num"></div>
+        </div>
+        <div class="skeleton-row">
+          <div class="skeleton skeleton--verdict"></div>
+          <div class="skeleton skeleton--key"></div>
+          <div class="skeleton skeleton--clause"></div>
+          <div class="skeleton skeleton--num"></div>
+        </div>
+        <div class="skeleton-row">
+          <div class="skeleton skeleton--verdict"></div>
+          <div class="skeleton skeleton--key"></div>
+          <div class="skeleton skeleton--clause"></div>
+          <div class="skeleton skeleton--num"></div>
+        </div>
+      </div>
+      <p class="state-block__desc">正在读取结算清单与费用明细，逐条套用规则集…</p>
+    </div>
+
+    <!-- 空态：给文案与下一步动作，不给一张空白页 -->
+    <div class="state-block state-block--empty">
+      <svg class="icon icon--lg state-block__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+      </svg>
+      <h3 class="state-block__title">本月未发现命中规则的条目</h3>
+      <p class="state-block__desc">{{PERIOD}} 结算清单 {{ROW_COUNT}} 行，命中 0 条疑似违规；结论基于规则集 {{RULESET_VERSION}}（指纹 {{RULESET_FINGERPRINT}}）。未判定不等于合规。</p>
+      <div class="state-block__action">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+          <path d="M21 3v5h-5"></path>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+          <path d="M8 16H3v5"></path>
+        </svg>
+        换规则集目录重跑，或查看已放行与拦截字段清单
+      </div>
+    </div>
+
+    <!-- 错态：四类现场故障，各给一条下一步动作 -->
+    <div class="state-block state-block--error" role="alert">
+      <div class="state-error" data-error-kind="model">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+          <h3 class="state-error__title">语义类规则未执行</h3>
+        </div>
+        <p class="state-error__desc">{{UNCOVERED_RULE_COUNT}} 条医疗类合理使用规则未执行（模型不可达）；未判定不等于合规。</p>
+        <span class="state-error__code">ERR_MODEL_UNREACHABLE</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          检查 MODEL_BASE_URL 与 MODEL_API_KEY 后重跑，或先按确定性层结论复核
+        </div>
+      </div>
+
+      <div class="state-error" data-error-kind="missing-column">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 8v4"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+          <h3 class="state-error__title">导出表结构与本院不一致</h3>
+        </div>
+        <p class="state-error__desc">缺少列 {{MISSING_COLUMN}}：结算清单表结构与本院导出不一致，本批未进入判定。</p>
+        <span class="state-error__code">ERR_COLUMN_MISSING</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          补列或改列映射后重跑该批
+        </div>
+      </div>
+
+      <div class="state-error" data-error-kind="catalog-unregistered">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <h3 class="state-error__title">目录版本未登记</h3>
+        </div>
+        <p class="state-error__desc">医保目录版本 {{CATALOG_VERSION}} 未登记，限定适应症类 {{CATALOG_RULE_COUNT}} 条规则判为不可判定。</p>
+        <span class="state-error__code">ERR_CATALOG_UNREGISTERED</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          登记目录版本指纹后重跑
+        </div>
+      </div>
+
+      <div class="state-error" data-error-kind="report-failed">
+        <div class="state-error__head">
+          <svg class="icon icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+          <h3 class="state-error__title">上报未完成</h3>
+        </div>
+        <p class="state-error__desc">医保平台回执 {{REPORT_ERROR_CODE}}，已重试 {{REPORT_RETRY_COUNT}} 次；结论留在本机，状态 pending_report。</p>
+        <span class="state-error__code">ERR_REPORT_FAILED</span>
+        <div class="state-error__action">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 16H3v5"></path>
+          </svg>
+          修网络或令牌后执行 report-to-platform 幂等补报
+        </div>
+      </div>
+    </div>
+
+    <!-- 结论明细表：粘性表头 + 行悬停 + 数值右对齐 -->
+    <div class="verdict-table-block">
+      <div class="table-wrap">
+        <table class="verdict-table">
+          <thead>
+            <tr>
+              <th scope="col">判定等级</th>
+              <th scope="col">清单号</th>
+              <th scope="col" class="cell-num">收费序号</th>
+              <th scope="col">费用类别</th>
+              <th scope="col" class="cell-num">金额（元）</th>
+              <th scope="col">触发条款</th>
+              <th scope="col">原文摘录</th>
+              <th scope="col" class="cell-num">原始行号</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 灰度骨架示例行：8 条静态数据，不接业务逻辑。
+                 出包时由 export/html_report.py 用真实结论行整体替换本 tbody 内容。 -->
+            <tr>
+              <td><span class="verdict verdict--violation">明确违规</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-01&gt; · 02</td>
+              <td>0301 · 化验费</td>
+              <td class="cell-num">560.00</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    NEG-4.6-CHARGE-DATE
+                  </span>
+                  <p class="clause__quote">费用日期不在住院期间：费用发生日期超出住院日期范围，或一次性补传费用明细。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">3</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">3</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">费用发生日期</span><span class="row-detail__value">2026-03-15</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--suspect">可疑</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-01&gt; · 03</td>
+              <td>0701 · 医用耗材</td>
+              <td class="cell-num">12000.00</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    SEM-3.1-EXCESS-TREATMENT
+                  </span>
+                  <p class="clause__quote">过度诊疗：诊疗项目与本院诊疗记录不匹配，需人工复核后确认。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">4</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">4</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">执行科室</span><span class="row-detail__value">&lt;EXAMPLE-DEPT-03&gt;</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--undecidable">不可判定</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-02&gt; · 03</td>
+              <td>0401 · 检查费</td>
+              <td class="cell-num">—</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    NEG-4.1-INDICATION
+                  </span>
+                  <p class="clause__quote">限定适应症：缺少本院级别码与目录版本登记，无法判定是否符合限定条件。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">9</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">9</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">缺什么</span><span class="row-detail__value">本院级别码 / 目录版本</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--undecidable">不可判定</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-02&gt; · 04</td>
+              <td>0401 · 检查费</td>
+              <td class="cell-num">120.00</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    NEG-1.3-CHARGE-AMOUNT
+                  </span>
+                  <p class="clause__quote">费用勾稽：明细金额缺失，无法与清单 14 类费用合计勾稽。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">10</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">10</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">缺什么</span><span class="row-detail__value">金额字段为空</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--violation">明确违规</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-03&gt; · 01</td>
+              <td>0101 · 床位费</td>
+              <td class="cell-num">330.00</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    NEG-4.6-CHARGE-DATE
+                  </span>
+                  <p class="clause__quote">费用日期不在住院期间：费用发生日期超出住院日期范围。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">11</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">11</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">费用发生日期</span><span class="row-detail__value">2026-03-01</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--compliant">合规</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-03&gt; · 02</td>
+              <td>0201 · 诊察费</td>
+              <td class="cell-num">80.00</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    NEG-1.3-CHARGE-AMOUNT
+                  </span>
+                  <p class="clause__quote">费用勾稽：14 类费用之和与金额合计一致，未发现异常。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">12</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">12</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">费用发生日期</span><span class="row-detail__value">2026-03-02</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--suspect">可疑</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-04&gt; · 05</td>
+              <td>1501 · 中成药</td>
+              <td class="cell-num">45.80</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    NEG-4.7-FREQUENCY
+                  </span>
+                  <p class="clause__quote">超限定频次：同一项目在时间窗内出现次数超过目录限定次数。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">13</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">13</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">目录限定次数</span><span class="row-detail__value">待目录版本登记</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="verdict verdict--compliant">合规</span></td>
+              <td class="cell-key">&lt;EXAMPLE-LIST-04&gt; · 06</td>
+              <td>1101 · 西药费</td>
+              <td class="cell-num">96.00</td>
+              <td class="cell-clause">
+                <div class="clause">
+                  <span class="clause__anchor">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M15 2H6a2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                    </svg>
+                    COD-5-NAME-CODE-PAIR
+                  </span>
+                  <p class="clause__quote">名称与代码成对填报：诊断与手术操作名称、代码齐全，未发现缺项。</p>
+                </div>
+              </td>
+              <td class="cell-num">
+                <details class="row-detail">
+                  <summary class="row-detail__summary">
+                    <svg class="icon icon--sm row-detail__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span class="num">14</span>
+                  </summary>
+                  <div class="row-detail__body">
+                    <div class="row-detail__line"><span class="row-detail__key">原始文件</span><span class="row-detail__value">费用明细-示例月.csv</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">原始行号</span><span class="row-detail__value">14</span></div>
+                    <div class="row-detail__line"><span class="row-detail__key">费用发生日期</span><span class="row-detail__value">2026-03-06</span></div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span>第 <span class="num">{{PAGE_NO}}</span> / <span class="num">{{PAGE_TOTAL}}</span> 页 · 共 <span class="num">{{ROW_COUNT}}</span> 条 · 每页 <span class="num">{{PAGE_SIZE}}</span> 条</span>
+        <span class="pager__pages">
+          <a class="btn" href="{{PAGE_PREV_HREF}}">上一页</a>
+          <a class="btn" href="{{PAGE_NEXT_HREF}}">下一页</a>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 页脚：交付回执 + 取数问题窄条 ===== -->
+  <footer class="block">
+    <div class="block__head">
+      <h2 class="block__title">交付回执</h2>
+      <span class="block__hint">本页结论与回执同属一个导出包；未经复核确认不得上报</span>
+    </div>
+    <div class="receipt">
+      <div class="receipt__item">
+        <div class="receipt__label">复核方 / 接收方</div>
+        <div class="receipt__value">{{RECEIVER_ROLE}}</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">规则集版本 / 指纹</div>
+        <div class="receipt__value num">{{RULESET_VERSION}} · {{RULESET_FINGERPRINT}}</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">未覆盖规则数</div>
+        <div class="receipt__value num">{{UNCOVERED_RULE_COUNT}}</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">放行字段数 / 拦截字段数</div>
+        <div class="receipt__value num">{{ALLOWED_FIELD_COUNT}} / {{BLOCKED_FIELD_COUNT}}</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">结算月 / 条数 / 未判定条数</div>
+        <div class="receipt__value num">{{PERIOD}} · {{ROW_COUNT}} · {{UNDECIDED_COUNT}}</div>
+      </div>
+      <div class="receipt__item">
+        <div class="receipt__label">执行层</div>
+        <div class="receipt__value">{{EXECUTED_LAYERS}}</div>
+      </div>
+    </div>
+    <div class="issue-strip">
+      <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path>
+        <path d="M12 9v4"></path>
+        <path d="M12 17h.01"></path>
+      </svg>
+      <span>取数问题清单：<span class="num">{{ISSUE_COUNT}}</span> 行脏数据已单列，未进入判定 —— {{ISSUE_SUMMARY}}</span>
+    </div>
+  </footer>
+
+</main>
+</body>
+</html>

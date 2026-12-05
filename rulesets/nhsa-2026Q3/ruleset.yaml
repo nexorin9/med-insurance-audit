@@ -1,0 +1,71 @@
+# 医保结算清单费用审核规则集（骨架）
+#
+# 每条规则必须带：条款原文、依据文件 + 条款号、判定算子、所需字段、结论等级。
+# 没有依据的规则不允许装载 —— 政策岗改措辞时，结论必须能说清「按哪一条判的」。
+#
+# 结论等级口径：
+#   明确违规 —— 政策类规则，条款可直接比对，判定结果不需要人再判断
+#   可疑     —— 语义类规则，只能出草稿，须人工复核
+#   不可判定 —— 缺字段 / 口径冲突 / 字典版本未登记；不得用「合规」代替
+
+meta:
+  version: "2026Q3.1"
+  effective_period: "2026-07-01"
+  catalog_version: "2026Q1"
+  settlement_list_spec_version: "2024.1"
+
+rules:
+  - id: NEG-4.6-CHARGE-DATE
+    title: 费用日期不在住院期间
+    basis_file: domain/rules/医保违规负面清单.md
+    basis_clause: "§4.6"
+    basis_quote: "费用日期不在住院期间：费用发生日期超出住院日期范围，或一次性补传费用明细；"
+    operator: charge_date_in_stay
+    required_fields:
+      - 清单号
+      - 收费序号
+      - 费用发生日期
+      - 入院日期
+      - 出院日期
+    verdict: 明确违规
+    level: 政策类
+
+  - id: CODE-NAME-PAIR
+    title: 名称与代码成对填报
+    basis_file: domain/dictionaries/医保编码规则_ICD与药品.md
+    basis_clause: "§5"
+    basis_quote: "疾病诊断统一用医保 ICD-10 版，手术操作统一用医保 ICD-9-CM-3 版，须同时填名称与代码。"
+    operator: name_code_pair
+    required_fields:
+      - 主要诊断名称
+      - 主要诊断代码
+    verdict: 明确违规
+    level: 政策类
+
+  - id: REC-14-FEE-SUM
+    title: 14 类费用金额勾稽
+    basis_file: domain/dictionaries/医保结算清单字段规范.md
+    basis_clause: "§1"
+    basis_quote: "与医疗住院收费票据口径一致：金额合计、甲乙类/自费/其他、14 类费用"
+    operator: fee_reconciliation
+    required_fields:
+      - 14类费用金额
+      - 金额合计
+    verdict: 明确违规
+    level: 政策类
+
+# 授权规则集：按接收方角色可放行字段段；命中不到即默认拒。
+# owner（医保办）直通；审核员可看结论字段；第三方仅可看脱敏摘要。
+authorization:
+  医保办:
+    - {path: 结论, allow: true, id: AUTH-OWNER-VERDICT}
+    - {path: 回执, allow: true, id: AUTH-OWNER-RECEIPT}
+  审核员:
+    - {path: 结论.清单号, allow: true, id: AUTH-REVIEWER-LISTNO}
+    - {path: 结论.收费序号, allow: true, id: AUTH-REVIEWER-SEQ}
+    - {path: 结论.结论等级, allow: true, id: AUTH-REVIEWER-VERDICT}
+    - {path: 结论.条款锚点, allow: true, id: AUTH-REVIEWER-BASIS}
+  第三方:
+    - {path: 结论.结论等级, allow: true, id: AUTH-THIRD-VERDICT}
+    - {path: 回执, allow: true, id: AUTH-THIRD-RECEIPT}
+    - {path: 结论.清单号, allow: false, id: AUTH-THIRD-DENY-LISTNO}

@@ -1,0 +1,15 @@
+{
+  "total": 75,
+  "positive": 36,
+  "precision": 1.0,
+  "recall": 1.0,
+  "reject_rate": 0.16,
+  "overall_accuracy": 1.0,
+  "basis_mismatch": 0,
+  "miss_count": 0,
+  "thresholds": {
+    "precision_min": 0.9,
+    "recall_min": 0.85
+  },
+  "pass": true
+}

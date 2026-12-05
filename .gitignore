@@ -1,0 +1,23 @@
+# 运行时数据与敏感文件
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+.benchmarks/
+*.log
+
+# 运行产物
+out/
+logs/
+data/
+
+# round 元数据，不进项目仓库
+score.json
+
+# 注意：qrcode.jpg、tests/、docs/ 必须保留

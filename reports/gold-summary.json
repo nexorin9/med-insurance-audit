@@ -1,0 +1,48 @@
+{
+  "total": 75,
+  "positive": 36,
+  "negative": 39,
+  "negative_ratio": 0.52,
+  "official_anchors": 18,
+  "by_category": {
+    "dictionary": 32,
+    "structural": 17,
+    "reconciliation": 7,
+    "semantic": 17,
+    "binding": 2
+  },
+  "by_verdict": {
+    "明确违规": 27,
+    "可疑": 9,
+    "合规": 27,
+    "不可判定": 12
+  },
+  "by_rule_id": {
+    "NEG-4.6-CHARGE-DATE": 6,
+    "QC-PRIMARY-DIAG-UNIQUE": 3,
+    "QC-DISCHARGE-LINK": 3,
+    "QC-PRIMARY-PROC-UNIQUE": 3,
+    "CODE-NAME-PAIR": 3,
+    "NEG-4.3-HOSPITAL-LEVEL": 4,
+    "NEG-4.4-PEDIATRIC": 3,
+    "NEG-4.5-GENDER": 3,
+    "NEG-4.7-FREQUENCY": 3,
+    "REC-14-FEE-SUM": 4,
+    "REC-CLASS-SUM": 3,
+    "NEG-3.3-OVER-STANDARD": 3,
+    "NEG-3.3-REPEAT-CHARGE": 3,
+    "NEG-3.1-SPLIT-STAY": 5,
+    "NEG-3.2-FAKE-BED": 3,
+    "NEG-3.4-SWAP": 4,
+    "NEG-3.6-FABRICATE": 3,
+    "NEG-3.5-OVERTREAT": 2,
+    "NEG-4.1-NONCATALOG": 2,
+    "NEG-4.2-INDICATION": 4,
+    "QC-DAY-SURGERY": 1,
+    "NO-CROSS-CHECK": 1,
+    "BIND-AMBIGUOUS": 2,
+    "QC-SECTION-EXCLUSIVE": 2,
+    "NEG-3.3-SPLIT-ITEM": 1,
+    "CODE-ICD-STRUCTURE": 1
+  }
+}

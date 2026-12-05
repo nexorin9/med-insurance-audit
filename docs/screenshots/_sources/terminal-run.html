@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>终端会话 · run</title>
+<style>
+:root { --bg:rgb(17, 20, 23); --fg:rgb(231, 239, 245); --muted:rgb(152, 162, 172); --line:rgb(91, 102, 112); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.page { padding:22px 26px; }
+h1 { font-size:1.125rem; margin:0 0 6px; }
+.lead { color:var(--muted); font-size:0.75rem; margin:0 0 18px; }
+.session { border:1px solid var(--line); border-radius:6px; padding:12px 14px; margin-bottom:14px; }
+h2 { font-size:0.8125rem; color:var(--muted); margin:0 0 8px; }
+pre { margin:0; font-size:0.75rem; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+</style></head><body><div class="page">
+<h1>终端会话 · run</h1>
+<p class="lead">来源：本地真实运行日志，非设计稿；命令在 med-insurance-audit/ 下执行。</p>
+<section class="session"><h2>e2e-run.txt</h2><pre>
+读入摘要
+结算月 2026-03 · 规则集 2026Q3.1（3 条规则）
+结算清单 800 条 · 费用明细 3201 条
+取数问题 32 行：已记入问题清单，未静默丢弃
+
+判定统计
+判定结论           
+┏━━━━━━━━━━┳━━━━━━┓
+┃ 结论等级 ┃ 条数 ┃
+┡━━━━━━━━━━╇━━━━━━┩
+│ 明确违规 │   33 │
+└──────────┴──────┘
+
+产物清单
+  model_calls.jsonl
+  回执.json
+  复核表.csv
+  未判定项.csv
+  结论明细.csv
+  结论明细.html
+  规则集指纹.json
+
+下一步
+审核员填写 out/screenshot-run/2026-03/结论包-81bebfcb1a5f539c/复核表.csv 
+的「审核结论」列，然后执行 python -m med_insurance_audit review --period 2026-03
+--out out/screenshot-run
+</pre></section>
+</div></body></html>

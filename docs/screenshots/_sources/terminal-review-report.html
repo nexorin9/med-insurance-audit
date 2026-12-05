@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>终端会话 · review 与 report</title>
+<style>
+:root { --bg:rgb(17, 20, 23); --fg:rgb(231, 239, 245); --muted:rgb(152, 162, 172); --line:rgb(91, 102, 112); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.page { padding:22px 26px; }
+h1 { font-size:1.125rem; margin:0 0 6px; }
+.lead { color:var(--muted); font-size:0.75rem; margin:0 0 18px; }
+.session { border:1px solid var(--line); border-radius:6px; padding:12px 14px; margin-bottom:14px; }
+h2 { font-size:0.8125rem; color:var(--muted); margin:0 0 8px; }
+pre { margin:0; font-size:0.75rem; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+</style></head><body><div class="page">
+<h1>终端会话 · review 与 report</h1>
+<p class="lead">来源：本地真实运行日志，非设计稿；命令在 med-insurance-audit/ 下执行。</p>
+<section class="session"><h2>e2e-review.txt</h2><pre>
+复核回写
+复核 30 条：确认 28 条 · 驳回 2 条
+复核表指纹 71037bcfdd7057fc734569740b7b659c1a3870052f8b135ce9429e9100695c27
+
+下一步
+python -m med_insurance_audit report --period 2026-03 --out out/screenshot-run 
+--ruleset &lt;规则集目录&gt;
+</pre></section><section class="session"><h2>e2e-report.txt</h2><pre>
+已确认结论包
+包目录 out/screenshot-run/2026-03/结论包-a9fb1a3318000c8d
+确认 28 条 · 驳回 2 条（原因已留档）
+判定结论           
+┏━━━━━━━━━━┳━━━━━━┓
+┃ 结论等级 ┃ 条数 ┃
+┡━━━━━━━━━━╇━━━━━━┩
+│ 明确违规 │   28 │
+└──────────┴──────┘
+
+产物清单
+  model_calls.jsonl
+  回执.json
+  复核表.csv
+  未判定项.csv
+  结论明细.csv
+  结论明细.html
+  规则集指纹.json
+
+下一步
+python -m med_insurance_audit report-to-platform --period 2026-03 --out 
+out/screenshot-run --ruleset rulesets/nhsa-2026Q3
+</pre></section>
+</div></body></html>

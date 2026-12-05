@@ -1,0 +1,191 @@
+/* ==========================================================================
+   医保结算清单受控审核系统 · 设计令牌（界面唯一真源）
+   --------------------------------------------------------------------------
+   上游真源 : design-system/tokens.json  +  design-system/MASTER.md
+   消费方   : med_insurance_audit/export/templates/report.html
+              med_insurance_audit/export/templates/review.html
+              med_insurance_audit/export/html_report.py（样式注入）
+              med_insurance_audit/resources/terminal_theme.py（终端色板）
+   硬约束   : uis/UI_BASELINE.md —— 令牌先行 / 一屏一个主角 / 七态齐备
+   纪律     : 界面代码除 0、1px、100% 外不得出现裸色值、裸字号、裸间距，
+              一律引用本文件的 var(--…) 变量。
+   ========================================================================== */
+
+:root {
+
+  /* === 1. 基础色板（primitive，仅供语义层引用，不直接上屏） ============ */
+  --palette-white: #FFFFFF;
+  --palette-gray-25: #F7F8F8;
+  --palette-gray-50: #F0F9FF;
+  --palette-gray-100: #E7EFF5;
+  --palette-gray-200: #E3E7EA;
+  --palette-gray-400: #98A2AC;
+  --palette-gray-500: #5B6670;
+  --palette-gray-900: #1A1F24;
+  --palette-blue-600: #0369A1;
+  --palette-blue-700: #175CD3;
+  --palette-red-700: #B42318;
+  --palette-amber-700: #B54708;
+  --palette-green-700: #067647;
+  --palette-black-900: #111417;
+
+  /* === 2. 语义色（唯一允许直接上屏的一层） ============================= */
+  /* 主色：只用于主按钮、选中态、关键数据，不铺大面积背景 */
+  --color-primary: #0369A1;
+  --color-on-primary: #FFFFFF;
+  --color-primary-subtle: #E7EFF5;   /* 主色淡底：选中行、页头条 */
+
+  /* 页面层 */
+  --color-bg: #F7F8F8;                /* 页面背景 */
+  --color-surface: #FFFFFF;           /* 卡片 / 表格容器 */
+  --color-surface-tint: #F0F9FF;      /* 页头窄条 / 汇总块淡底 */
+  --color-border: #E3E7EA;            /* 1px hairline 分隔线 */
+  --color-border-strong: #C9D2D9;     /* 表头下边线 / 强分隔 */
+
+  /* 文字层 */
+  --color-text: #1A1F24;              /* 主文字 */
+  --color-text-secondary: #5B6670;    /* 说明、时间、来源 */
+  --color-text-placeholder: #98A2AC;  /* placeholder 与禁用态 */
+  --color-text-inverse: #FFFFFF;      /* 深底上的文字 */
+
+  /* 语义四色（状态专用，不得挪作装饰；颜色之外必须同时有文字标签） */
+  --color-danger: #B42318;            /* 明确违规 · 失败 · 必须处理 */
+  --color-danger-subtle: #FDECEA;
+  --color-on-danger: #FFFFFF;
+  --color-warning: #B54708;           /* 可疑 · 待确认 · 临界 */
+  --color-warning-subtle: #FEF3E6;
+  --color-on-warning: #FFFFFF;
+  --color-success: #067647;           /* 合规 · 已闭环 */
+  --color-success-subtle: #E8F5EF;
+  --color-on-success: #FFFFFF;
+  --color-info: #175CD3;              /* 不可判定 · 提示 · 说明 */
+  --color-info-subtle: #EAF0FB;
+  --color-on-info: #FFFFFF;
+
+  /* 焦点环：主色加深一档，与主色可区分 */
+  --color-ring: #175CD3;
+  --ring-width: 2px;
+  --ring-offset: 2px;
+
+  /* === 3. 字体族 ======================================================== */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC",
+               "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei",
+               system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas,
+               "Microsoft YaHei Mono", monospace;
+
+  /* === 4. 字号阶梯（界面基数 14px；正文不小于 12px） ==================== */
+  --text-2xs: 0.6875rem;   /* 11px 单位与角标 */
+  --text-xs: 0.75rem;      /* 12px 表头、条款原文摘录、页头指纹 */
+  --text-sm: 0.8125rem;    /* 13px 表格正文 */
+  --text-base: 0.875rem;   /* 14px 正文、表单、按钮 */
+  --text-lg: 1rem;         /* 16px 区块标题 */
+  --text-xl: 1.25rem;      /* 20px 页面内小节标题 */
+  --text-2xl: 1.625rem;    /* 26px 页面主标题 */
+  --text-3xl: 2rem;        /* 32px 概览数字 */
+
+  /* === 5. 行高与字重 ==================================================== */
+  --leading-tight: 1.25;   /* 标题 */
+  --leading-normal: 1.5;   /* 正文 */
+  --leading-table: 1.35;   /* 表格 */
+  --leading-figure: 1.1;   /* 数字卡片 */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* === 6. 间距栅格（4 为基数，8 为主格） ============================== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* === 7. 圆角（三级） ================================================== */
+  --radius-sm: 4px;        /* 标签、色条、单元格内嵌件 */
+  --radius-md: 6px;        /* 按钮、输入框、表格容器 */
+  --radius-lg: 10px;       /* 弹层、模态 */
+  --radius-pill: 999px;    /* 状态标签胶囊（组件级例外） */
+
+  /* === 8. 阴影（仅三级，禁止更多） ====================================== */
+  --shadow-none: none;
+  --shadow-1: 0 1px 2px rgba(26, 31, 36, 0.06);   /* 卡片 */
+  --shadow-2: 0 4px 12px rgba(26, 31, 36, 0.10);  /* 浮层 */
+  --shadow-3: 0 12px 28px rgba(26, 31, 36, 0.14); /* 模态 */
+
+  /* === 9. 动效（四档时长；只用其中三处） ============================== */
+  --dur-1: 120ms;   /* 按钮、开关、勾选 */
+  --dur-2: 180ms;   /* 悬停、展开、tooltip */
+  --dur-3: 240ms;   /* 面板、抽屉、弹窗 */
+  --dur-4: 320ms;   /* 路由切换（本轮静态报告页不用） */
+  --ease-in: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: ease-in-out;
+
+  /* === 10. 布局尺寸 ===================================================== */
+  --layout-sidebar: 240px;      /* 左侧栏（报告页不设侧栏，此值备用） */
+  --layout-content-max: 1280px; /* 内容最大宽 */
+  --layout-page-pad: var(--space-6);
+  --row-h: 36px;                /* 表格行高（标准） */
+  --row-h-compact: 32px;        /* 表格行高（紧凑） */
+  --row-h-active: 44px;         /* 可点击行行高 */
+  --head-h: 40px;               /* 表头高度 */
+  --col-min: 96px;              /* 表格列最小宽 */
+  --verdict-bar-w: 4px;         /* 结论等级左侧色条宽度 */
+
+  /* === 11. 状态口径（空 / 错 / 加载的视觉口径） ======================== */
+  --state-min-h: 220px;         /* 空态与错态块的最小高度 */
+  --state-icon-size: 24px;      /* 空态 / 错态图标尺寸（Lucide 内联 SVG） */
+  --state-loading-h: 12px;      /* 加载骨架条高度 */
+  --state-loading-bg: var(--color-primary-subtle);
+  --state-empty-icon: var(--color-text-placeholder);
+  --state-error-icon: var(--color-danger);
+  --state-error-bg: var(--color-danger-subtle);
+  --state-empty-bg: var(--color-surface);
+  --state-hint-fg: var(--color-text-secondary);
+
+  /* === 12. 终端色板（rich 主题常量只引用这里的令牌名） ================= */
+  --terminal-bg: #111417;
+  --terminal-fg: #D7DAE0;
+  --terminal-muted: #8B949E;
+  --terminal-accent: #58A6FF;
+  --terminal-danger: #FF7B72;
+  --terminal-warning: #E3B341;
+  --terminal-success: #56D364;
+  --terminal-info: #79C0FF;
+  --terminal-border: #30363D;
+
+}
+
+/* ==========================================================================
+   基础规则（模板直接引用；只有这三类，不做装饰性动效）
+   ========================================================================== */
+
+/* 焦点可见：禁止 outline: none 了事 */
+:focus-visible {
+  outline: var(--ring-width) solid var(--color-ring);
+  outline-offset: var(--ring-offset);
+}
+
+/* 数字列等宽对齐：金额、条数、行号、占比、耗时、规则数 */
+.num,
+td.num,
+th.num {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+/* 降级：用户系统开启「减少动态效果」时，三处动效全部瞬时，功能不丢 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

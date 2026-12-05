@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "med-insurance-audit"
+version = "0.1.0"
+description = "医保结算清单受控审核系统：逐条判定、条款锚点、可点回原始行号"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.7",
+    "openpyxl>=3.1",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+med-insurance-audit = "med_insurance_audit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["med_insurance_audit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

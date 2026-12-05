@@ -1,0 +1,25 @@
+{
+  "source": "synthetic",
+  "period": "2026-03",
+  "seed": 20260301,
+  "scale": 3200,
+  "visits": 400,
+  "charge_rows": 3233,
+  "dirty": {
+    "missing_list_no": 32,
+    "empty_amount": 33,
+    "overlong": 33,
+    "out_of_stay": 33,
+    "duplicate": 33
+  },
+  "files": {
+    "结算清单": "tests/stress/synthetic/2026-03/结算清单-2026-03.xlsx",
+    "费用明细": "tests/stress/synthetic/2026-03/费用明细-2026-03.csv",
+    "目录限定字典": "tests/stress/synthetic/2026-03/目录限定字典-2026-03.csv"
+  },
+  "sha256": {
+    "结算清单": "115eed828510a097eebcf3c37434de5f89a8db2fcab2dfffa822a881e034f064",
+    "费用明细": "10937348cb4da18e91458a4cc02d68c70ad227fafd2d72d6eeffee6adfb74f71",
+    "目录限定字典": "38ab709c589c24c41851d29bce4d0edd27b1fb039035e54289648f4a1ae195cd"
+  }
+}
